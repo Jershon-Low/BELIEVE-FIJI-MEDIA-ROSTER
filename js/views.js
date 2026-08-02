@@ -40,8 +40,18 @@ export function renderJobCard(job, { highlight = null } = {}) {
         job.stars.map(s => escapeHtml(s)).join(' · ')}</div></div>`
     : '';
 
+  // Only http(s) values become a clickable link — anything else (e.g. a
+  // `javascript:` URI typed into the sheet by mistake or maliciously) is
+  // shown as plain escaped text so the crew member still sees what the
+  // sheet says, without the browser ever treating it as a navigable href.
+  const folderLink = job.folder
+    ? (/^https?:\/\//i.test(job.folder)
+        ? `<a href="${escapeHtml(job.folder)}" target="_blank" rel="noopener noreferrer">↗ Footage folder</a>`
+        : `<span class="folder-invalid">Footage folder: ${escapeHtml(job.folder)}</span>`)
+    : '';
+
   const links = [
-    job.folder ? `<a href="${escapeHtml(job.folder)}" target="_blank" rel="noopener noreferrer">↗ Footage folder</a>` : '',
+    folderLink,
     ...job.briefUrls.map((url, i) =>
       `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">↗ Reference ${job.briefUrls.length > 1 ? i + 1 : ''}</a>`),
   ].filter(Boolean).join('');
@@ -93,6 +103,13 @@ export function renderPicker(names, query = '') {
 }
 
 export function renderMine(name, jobs, today) {
+  // Zero jobs is its own case: a banner promising "your upcoming jobs are
+  // below" would contradict the empty list rendered underneath it.
+  if (jobs.length === 0) {
+    return `<div class="empty"><strong>Nothing for you today</strong>
+         You have no jobs on the schedule yet.</div>`;
+  }
+
   const days = groupByDay(jobs);
   const todayJobs = days.find(d => d.date === today);
 

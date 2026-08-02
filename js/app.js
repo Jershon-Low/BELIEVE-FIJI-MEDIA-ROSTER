@@ -34,7 +34,7 @@ function renderSyncBar() {
     live: 'Live from the sheet',
     cache: 'Offline — showing your last download',
     snapshot: 'Offline — showing the pre-trip snapshot',
-    none: 'No data available',
+    none: error ? `No data available — ${error}` : 'No data available',
   }[source];
 
   const when = lastSynced
@@ -108,7 +108,17 @@ function render() {
     if (!state.name) {
       view.innerHTML = renderPicker(state.roster.names, state.query);
       const search = el('picker-search');
-      search.oninput = e => { state.query = e.target.value; render(); el('picker-search').focus(); };
+      search.oninput = e => {
+        state.query = e.target.value;
+        // render() replaces #view's innerHTML, so the input is a fresh DOM
+        // node afterwards — refocusing it alone drops the caret to the
+        // default position. Capture and restore it explicitly.
+        const caret = search.selectionStart;
+        render();
+        const next = el('picker-search');
+        next.focus();
+        next.setSelectionRange(caret, caret);
+      };
       for (const button of view.querySelectorAll('[data-name]')) {
         button.onclick = () => {
           state.name = button.dataset.name;
