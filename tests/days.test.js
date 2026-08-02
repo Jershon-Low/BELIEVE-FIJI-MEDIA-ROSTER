@@ -54,6 +54,25 @@ test('places undated jobs last rather than dropping them', () => {
   assert.equal(days.reduce((n, d) => n + d.jobs.length, 0), withUndated.length);
 });
 
+test('multiple undated jobs collapse into a single trailing group', () => {
+  // Pins the invariant groupByDay's comparator relies on: at most one
+  // null-dated group ever reaches the sort. If the grouping key ever
+  // changes such that undated jobs land in separate groups, the sort
+  // comparator's null/null branch (returning 0) is not antisymmetric-safe
+  // for more than one such group, so this should fail loudly rather than
+  // silently reorder.
+  const withUndated = [...JOBS,
+    { id: 'x', title: 'Mystery 1', date: null, dateLabel: '', people: ['Kim'] },
+    { id: 'y', title: 'Mystery 2', date: null, dateLabel: '', people: ['Sam'] },
+    { id: 'z', title: 'Mystery 3', date: null, dateLabel: '', people: ['Lee'] },
+  ];
+  const days = groupByDay(withUndated);
+  const undatedGroups = days.filter(d => d.date === null);
+  assert.equal(undatedGroups.length, 1);
+  assert.equal(days.at(-1).date, null);
+  assert.equal(days.reduce((n, d) => n + d.jobs.length, 0), withUndated.length);
+});
+
 test('formatDayShort renders a compact label', () => {
   assert.equal(formatDayShort('2026-08-03'), 'Mon 3 Aug');
   assert.equal(formatDayShort('2026-08-10'), 'Mon 10 Aug');
