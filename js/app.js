@@ -4,7 +4,10 @@ import { loadData, isStale } from './store.js';
 import * as snapshot from './snapshot.js';
 import { buildRoster } from './roster.js';
 import { todayInFiji, groupByDay, formatDayShort } from './days.js';
-import { renderDays, renderPicker, renderMine, escapeHtml } from './views.js';
+import {
+  renderDays, renderPicker, renderMine, escapeHtml,
+  renderFilters, filterOptions, applyFilters,
+} from './views.js';
 
 const NAME_KEY = 'roster-name';
 
@@ -15,6 +18,7 @@ const state = {
   day: null,
   data: null,
   roster: null,
+  filters: {},
 };
 
 const el = id => document.getElementById(id);
@@ -146,7 +150,20 @@ function render() {
     return;
   }
 
-  view.innerHTML = renderDays(groupByDay(state.data.jobs), today, { highlight: state.name });
+  const options = filterOptions(state.data.jobs);
+  const filtered = applyFilters(state.data.jobs, state.filters);
+  view.innerHTML = renderFilters(options, state.filters)
+    + `<div class="empty" style="padding:6px 0 0">${filtered.length} of ${state.data.jobs.length} jobs</div>`
+    + renderDays(groupByDay(filtered), today, {
+        highlight: state.name,
+        emptyMessage: 'No jobs match those filters.',
+      });
+  for (const select of view.querySelectorAll('[data-filter]')) {
+    select.onchange = () => {
+      state.filters = { ...state.filters, [select.dataset.filter]: select.value };
+      render();
+    };
+  }
 }
 
 sync();

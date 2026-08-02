@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseCSV } from '../js/parse.js';
 import { toJobs } from '../js/normalise.js';
-import { escapeHtml, linkify, renderJobCard, renderPicker, renderMine } from '../js/views.js';
+import {
+  escapeHtml, linkify, renderJobCard, renderPicker, renderMine,
+  filterOptions, applyFilters, renderFilters,
+} from '../js/views.js';
 
 const CSV = readFileSync(new URL('./fixtures/content-schedule.csv', import.meta.url), 'utf8');
 const JOBS = toJobs(parseCSV(CSV));
@@ -119,4 +122,40 @@ test('My jobs gives one coherent message when there are no jobs at all', () => {
 test('My jobs shows today\'s work when there is some', () => {
   const html = renderMine('Phoebe', JOBS.filter(j => j.people.includes('Phoebe')), '2026-08-03');
   assert.ok(html.includes('im so ready for missions'));
+});
+
+test('filterOptions collects sorted distinct values', () => {
+  const options = filterOptions(JOBS);
+  assert.ok(options.locations.includes('NADI'));
+  assert.ok(options.locations.includes('LAUTOKA'));
+  assert.ok(options.platforms.includes('Instagram Reel'));
+  assert.ok(options.pages.includes('College'));
+  assert.equal(options.people.length, 30);
+  assert.deepEqual(options.locations, [...options.locations].sort());
+});
+
+test('applyFilters with no criteria returns everything', () => {
+  assert.equal(applyFilters(JOBS, {}).length, 32);
+});
+
+test('applyFilters narrows by person', () => {
+  const filtered = applyFilters(JOBS, { person: 'Phoebe' });
+  assert.equal(filtered.length, 4);
+  assert.ok(filtered.every(j => j.people.includes('Phoebe')));
+});
+
+test('applyFilters matches any of a multi-value cell', () => {
+  const filtered = applyFilters(JOBS, { location: 'LAUTOKA' });
+  assert.ok(filtered.some(j => j.title === 'NOC photos'), 'multi-location job must match either location');
+  assert.ok(filtered.every(j => j.locations.includes('LAUTOKA')));
+});
+
+test('applyFilters combines criteria', () => {
+  const filtered = applyFilters(JOBS, { location: 'NADI', page: 'College' });
+  assert.ok(filtered.every(j => j.locations.includes('NADI') && j.page === 'College'));
+});
+
+test('renderFilters marks the active option as selected', () => {
+  const html = renderFilters(filterOptions(JOBS), { person: 'Emily' });
+  assert.ok(html.includes('<option value="Emily" selected>'));
 });

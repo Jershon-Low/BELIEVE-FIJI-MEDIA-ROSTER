@@ -124,3 +124,38 @@ export function renderMine(name, jobs, today) {
     emptyMessage: 'You have no jobs on the schedule yet.',
   });
 }
+
+const distinct = values => [...new Set(values.filter(Boolean))].sort((a, b) =>
+  a.toLowerCase().localeCompare(b.toLowerCase()));
+
+export function filterOptions(jobs) {
+  return {
+    locations: distinct(jobs.flatMap(j => j.locations)),
+    pages: distinct(jobs.map(j => j.page)),
+    platforms: distinct(jobs.flatMap(j => j.platforms)),
+    people: distinct(jobs.flatMap(j => j.people)),
+  };
+}
+
+/** A blank or absent criterion means "no filter" — never an empty result. */
+export function applyFilters(jobs, { location, page, platform, person } = {}) {
+  return jobs.filter(job =>
+    (!location || job.locations.includes(location)) &&
+    (!page || job.page === page) &&
+    (!platform || job.platforms.includes(platform)) &&
+    (!person || job.people.includes(person)));
+}
+
+export function renderFilters(options, active = {}) {
+  const select = (key, label, values) => `<select data-filter="${key}" aria-label="${escapeHtml(label)}">
+      <option value="">${escapeHtml(label)}: all</option>
+      ${values.map(v => `<option value="${escapeHtml(v)}"${active[key] === v ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('')}
+    </select>`;
+
+  return `<div class="filters">
+    ${select('person', 'Person', options.people)}
+    ${select('location', 'Location', options.locations)}
+    ${select('platform', 'Platform', options.platforms)}
+    ${select('page', 'Page', options.pages)}
+  </div>`;
+}
