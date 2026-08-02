@@ -1,0 +1,109 @@
+/** Pure string renderers — no DOM access, so they are testable under Node. */
+
+import { groupByDay, dayStatus, formatDayShort } from './days.js';
+
+export function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Escape first, then turn URLs into links. Order matters for safety. */
+export function linkify(text) {
+  return escapeHtml(text).replace(
+    /https?:\/\/[^\s<]+/g,
+    url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`,
+  );
+}
+
+function field(label, value, { pre = true } = {}) {
+  if (!value || !String(value).trim()) return '';   // per-cell progressive disclosure
+  const body = pre ? linkify(value) : escapeHtml(value);
+  return `<div class="field"><div class="k">${escapeHtml(label)}</div><div class="v">${body}</div></div>`;
+}
+
+export function renderJobCard(job, { highlight = null } = {}) {
+  const chips = [
+    ...job.locations.map(l => `<span class="chip loc">${escapeHtml(l)}</span>`),
+    ...job.platforms.map(p => `<span class="chip plat">${escapeHtml(p)}</span>`),
+    job.page ? `<span class="chip">${escapeHtml(job.page)}</span>` : '',
+  ].join('');
+
+  const crew = job.people.length
+    ? `<div class="field"><div class="k">Crew</div><div class="crew">${
+        job.people.map(p => (p === highlight ? `<b>${escapeHtml(p)}</b>` : escapeHtml(p))).join(' · ')
+      }</div></div>`
+    : '';
+
+  const stars = job.stars.length
+    ? `<div class="field"><div class="k">Stars</div><div class="crew">${
+        job.stars.map(s => escapeHtml(s)).join(' · ')}</div></div>`
+    : '';
+
+  const links = [
+    job.folder ? `<a href="${escapeHtml(job.folder)}" target="_blank" rel="noopener noreferrer">↗ Footage folder</a>` : '',
+    ...job.briefUrls.map((url, i) =>
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">↗ Reference ${job.briefUrls.length > 1 ? i + 1 : ''}</a>`),
+  ].filter(Boolean).join('');
+
+  const extras = Object.entries(job.extras).map(([k, v]) => field(k, v)).join('');
+
+  return `<article class="card">
+    <h3>${escapeHtml(job.title)}</h3>
+    <div class="chips">${chips}</div>
+    ${field('Brief', job.brief)}
+    ${field('Shot list', job.shotList)}
+    ${links ? `<div class="links">${links}</div>` : ''}
+    ${crew}${stars}${extras}
+  </article>`;
+}
+
+export function renderDays(days, today, { highlight = null, emptyMessage = 'Nothing scheduled.' } = {}) {
+  if (days.length === 0) return `<div class="empty">${escapeHtml(emptyMessage)}</div>`;
+
+  return days.map(day => {
+    const status = day.date ? dayStatus(day.date, today) : 'future';
+    const short = day.date ? formatDayShort(day.date) : 'TBC';
+    return `<section class="day is-${status}">
+      <div class="day-head">
+        <h2>${escapeHtml(short)}</h2>
+        <span class="tag">${status === 'today' ? 'TODAY' : ''} ${day.jobs.length} job${day.jobs.length === 1 ? '' : 's'}</span>
+      </div>
+      ${day.jobs.map(job => renderJobCard(job, { highlight })).join('')}
+    </section>`;
+  }).join('');
+}
+
+export function renderPicker(names, query = '') {
+  const q = query.trim().toLowerCase();
+  const matches = q ? names.filter(n => n.toLowerCase().includes(q)) : names;
+
+  const list = matches.length
+    ? `<div class="grid">${matches.map(n =>
+        `<button data-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join('')}</div>`
+    : `<div class="empty"><strong>Not listed yet</strong>
+         Names appear here once you have a job on the schedule.<br>
+         If you expected to see yours, check with the media lead.</div>`;
+
+  return `<div class="picker">
+    <input id="picker-search" type="search" placeholder="Find your name…"
+           value="${escapeHtml(query)}" autocomplete="off">
+    ${list}
+  </div>`;
+}
+
+export function renderMine(name, jobs, today) {
+  const days = groupByDay(jobs);
+  const todayJobs = days.find(d => d.date === today);
+
+  const banner = todayJobs
+    ? ''
+    : `<div class="empty"><strong>Nothing for you today</strong>
+         You have no jobs scheduled on ${escapeHtml(formatDayShort(today))}.<br>
+         Your upcoming jobs are below.</div>`;
+
+  return banner + renderDays(days, today, {
+    highlight: name,
+    emptyMessage: 'You have no jobs on the schedule yet.',
+  });
+}
