@@ -86,3 +86,30 @@ test('marks an old cache as stale', async () => {
   const result = await loadData({ fetchImpl: dead, storage, snapshot, now: NOW });
   assert.equal(result.isStale, true);
 });
+
+test('degrades to "none" instead of throwing when the snapshot layer itself blows up', async () => {
+  // parseCSV/toJobs are defensive against any malformed *string* (they coerce
+  // missing cells with `?? ''` and never index past what a regex/split can
+  // return), so no realistic CSV text makes them throw. To exercise the
+  // Layer-3 guard meaningfully we stub the injected `snapshot` collaborator
+  // itself: SNAPSHOT_CSV passes the `looksLikeRoster` check the first time
+  // it is read (so the code commits to the snapshot branch), then throws on
+  // the second read, simulating a broken/instrumented dependency the way a
+  // real defect in a future snapshot pipeline might. Without the try/catch
+  // around Layer 3, this throw would escape loadData as an unhandled
+  // rejection instead of resolving to the documented terminal result.
+  let reads = 0;
+  const throwingSnapshot = {
+    get SNAPSHOT_CSV() {
+      reads += 1;
+      if (reads === 1) return CSV;
+      throw new Error('snapshot exploded');
+    },
+    SNAPSHOT_TAKEN_AT: '2026-08-01T00:00:00Z',
+  };
+
+  const result = await loadData({ fetchImpl: dead, storage: makeStorage(), snapshot: throwingSnapshot, now: NOW });
+  assert.equal(result.source, 'none');
+  assert.equal(result.jobs.length, 0);
+  assert.match(result.error, /snapshot exploded/);
+});
