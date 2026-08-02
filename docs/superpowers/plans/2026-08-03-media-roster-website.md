@@ -20,7 +20,7 @@ Every task's requirements implicitly include this section.
 - **Progressive disclosure is per-cell:** a field renders when *that job's* cell is non-empty, never based on whether a column is populated overall.
 - **Never drop a job.** No filter, match or reconciliation may cause an assigned job to disappear from a person's list. Ambiguity is reported, not silently resolved.
 - **Visual language matches the Z04 site.** Palette and fonts are copied verbatim in Task 6. Do not invent new colours.
-- **Every module is importable by Node with no DOM.** Modules that touch `document` must not do so at import time.
+- **Every module under `js/` is importable by Node with no DOM — except `js/app.js`.** `app.js` is the browser-only entry point and is the only file permitted to touch `document`, `localStorage` or `navigator`. It has no test file for that reason; everything it renders is tested through the pure functions in `js/views.js`. No other module may reference a browser global, at import time or otherwise.
 - **Test command:** `node --test` from the repository root.
 - **Commit after every task.**
 
@@ -1080,6 +1080,8 @@ Palette and typography copied verbatim from the Z04 site so the two read as a pa
 
 **Interfaces:**
 - Consumes: nothing yet — `js/app.js` arrives in Task 7
+- Note: this file references `manifest.webmanifest` and `js/app.js`, which are created in
+  Tasks 9 and 7. Two console 404s between here and there are expected and are not defects.
 - Produces: the DOM contract every view renders into:
   - `#sync-bar`, `#name-bar`, `#tab-bar`, `#view`, `#footer-note`
   - Tab buttons carry `data-tab="mine|today|all"`
@@ -1736,9 +1738,19 @@ git commit -m "Add job cards, name picker, and the three tab views"
 
 - [ ] **Step 1: Append the failing tests to `tests/views.test.js`**
 
-```js
-import { filterOptions, applyFilters, renderFilters } from '../js/views.js';
+First extend the **existing import block at the top of the file** — do not add a second import
+statement lower down — so it reads:
 
+```js
+import {
+  escapeHtml, linkify, renderJobCard, renderPicker, renderMine,
+  filterOptions, applyFilters, renderFilters,
+} from '../js/views.js';
+```
+
+Then append these tests to the end of the file:
+
+```js
 test('filterOptions collects sorted distinct values', () => {
   const options = filterOptions(JOBS);
   assert.ok(options.locations.includes('NADI'));
