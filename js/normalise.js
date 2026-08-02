@@ -30,9 +30,20 @@ export function splitList(cell) {
     .filter(Boolean);
 }
 
-/** Pull http(s) URLs out of free text, stripping trailing punctuation. */
+/**
+ * Pull http(s) URLs out of free text, stripping trailing punctuation.
+ *
+ * The body matches any non-whitespace, non-"=" character, or a lone "="
+ * not followed by another "=" (an ordinary key=value separator). A run of
+ * two or more "=" stops the body match and is instead captured by the
+ * optional trailing group. This matters because sheet briefs sometimes run
+ * prose directly into a share-link's base64 query value with no space
+ * (e.g. an Instagram "igsh=...==" tail glued straight into "HOURLY UPDATE
+ * ...") — real URLs never legitimately continue past that padding, so this
+ * stops the match there instead of swallowing the following words.
+ */
 export function extractUrls(text) {
-  const found = String(text ?? '').match(/https?:\/\/[^\s]+/g) ?? [];
+  const found = String(text ?? '').match(/https?:\/\/(?:[^\s=]|=(?!=))*(?:==?)?/g) ?? [];
   return found.map(url => url.replace(/[),.]+$/, ''));
 }
 

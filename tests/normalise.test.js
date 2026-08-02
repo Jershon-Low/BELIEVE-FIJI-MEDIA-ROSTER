@@ -33,6 +33,17 @@ test('extractUrls strips trailing punctuation', () => {
   assert.deepEqual(extractUrls('(https://example.com/x)'), ['https://example.com/x']);
 });
 
+test('extractUrls does not swallow prose glued directly onto a base64 tail', () => {
+  // Real fixture quirk: the SETLOG brief has no space between the share
+  // link's "igsh=...==" padding and the following sentence.
+  const urls = extractUrls(
+    'https://www.instagram.com/reel/DZV_2hqRHUb/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==HOURLY UPDATE ON THE PLANE'
+  );
+  assert.equal(urls.length, 1);
+  assert.ok(urls[0].endsWith('MzRlODBiNWFlZA=='), `expected URL to end at the padding, got: ${urls[0]}`);
+  assert.ok(!urls[0].includes('HOURLY'), `expected URL not to contain glued-on prose, got: ${urls[0]}`);
+});
+
 test('produces one job per sheet row', () => {
   assert.equal(JOBS.length, 32);
 });
@@ -68,6 +79,24 @@ test('extras omit empty cells and include filled ones', () => {
   }
 });
 
+test('extras disclosure is per-cell, not per-column: exact counts for sparse columns', () => {
+  // NOTES has exactly 2 filled cells and DATE TO UPLOAD exactly 1 across the
+  // whole sheet. A per-column implementation (populate extras['NOTES'] on
+  // every job because *some* row has a NOTES value) would pass the
+  // "includes the filled one" checks above identically, since a per-cell
+  // and a per-column rule are indistinguishable when a column has zero
+  // filled cells (STARS REP/FILMED/UPLOADED?) or when you only check the
+  // positive case. Counting how many jobs carry the key is what actually
+  // tells the two implementations apart.
+  const withNotes = JOBS.filter(j => 'NOTES' in j.extras);
+  assert.equal(withNotes.length, 2, `expected exactly 2 jobs with NOTES, got ${withNotes.length}`);
+
+  const withDateToUpload = JOBS.filter(j => 'DATE TO UPLOAD' in j.extras);
+  assert.equal(withDateToUpload.length, 1, `expected exactly 1 job with DATE TO UPLOAD, got ${withDateToUpload.length}`);
+  assert.equal(withDateToUpload[0].title, 'Stop Motion Reels');
+  assert.equal(withDateToUpload[0].extras['DATE TO UPLOAD'], '04/08/2026');
+});
+
 test('never places a mapped column into extras', () => {
   for (const job of JOBS) {
     for (const key of Object.keys(job.extras)) {
@@ -80,6 +109,13 @@ test('collects reference URLs out of the brief', () => {
   const jjk = JOBS.find(j => j.title === 'JJK music pose reel');
   assert.equal(jjk.briefUrls.length, 1);
   assert.match(jjk.briefUrls[0], /^https:\/\/www\.instagram\.com\/reel\//);
+});
+
+test('extracts a clean URL from the SETLOG row despite prose glued onto its base64 tail', () => {
+  const setlog = JOBS.find(j => j.title === 'SETLOG Instagram reel about travelling to FIJI');
+  assert.equal(setlog.briefUrls.length, 1);
+  assert.ok(setlog.briefUrls[0].endsWith('MzRlODBiNWFlZA=='), `got: ${setlog.briefUrls[0]}`);
+  assert.ok(!setlog.briefUrls[0].includes('HOURLY'), `got: ${setlog.briefUrls[0]}`);
 });
 
 test('gives every job a unique id', () => {
