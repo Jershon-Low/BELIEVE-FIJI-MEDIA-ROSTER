@@ -1,0 +1,10 @@
+{
+  "name": "Believe Fiji 2026 · Media Roster",
+  "short_name": "Fiji Roster",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15171a",
+  "theme_color": "#15171a",
+  "description": "Daily media roster for the Believe Fiji 2026 trip."
+}
