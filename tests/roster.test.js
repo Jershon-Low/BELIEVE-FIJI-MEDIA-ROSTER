@@ -65,6 +65,19 @@ test('flags case and whitespace variants', () => {
   assert.equal(duplicates.length, 1);
 });
 
+test('flags Luca/Lucas despite the shorter spelling being only 4 characters', () => {
+  // Real names from the sheet. min(4,5)=4 < 5 would have skipped this pair
+  // entirely (the bug); max(4,5)=5 >= 5 correctly flags it.
+  const jobs = [
+    { id: 'a', people: ['Luca'] },
+    { id: 'b', people: ['Lucas'] },
+  ];
+  const { duplicates, names } = buildRoster(jobs);
+  assert.equal(duplicates.length, 1);
+  assert.deepEqual([duplicates[0].a, duplicates[0].b].sort(), ['Luca', 'Lucas']);
+  assert.equal(names.length, 2, 'both spellings must still be listed');
+});
+
 test('does not flag genuinely different short names', () => {
   const { duplicates } = buildRoster([
     { id: 'a', people: ['Kim'] },

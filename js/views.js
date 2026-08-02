@@ -1,6 +1,7 @@
 /** Pure string renderers — no DOM access, so they are testable under Node. */
 
 import { groupByDay, dayStatus, formatDayShort } from './days.js';
+import { URL_RE, isHttpUrl, stripTrailingPunctuation } from './normalise.js';
 
 export function escapeHtml(text) {
   return String(text ?? '')
@@ -8,12 +9,21 @@ export function escapeHtml(text) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/** Escape first, then turn URLs into links. Order matters for safety. */
+/**
+ * Escape first, then turn URLs into links. Order matters for safety.
+ *
+ * Uses the same URL_RE (and the same trailing-punctuation strip) as
+ * `extractUrls` in normalise.js, so a link rendered inline in a Brief
+ * always matches the link rendered as a Reference chip for the same text —
+ * previously these disagreed on where a URL ends (see the SETLOG "igsh=…=="
+ * regression this fixes).
+ */
 export function linkify(text) {
-  return escapeHtml(text).replace(
-    /https?:\/\/[^\s<]+/g,
-    url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`,
-  );
+  return escapeHtml(text).replace(URL_RE, raw => {
+    const url = stripTrailingPunctuation(raw);
+    const trailing = raw.slice(url.length);   // punctuation stripped back out as plain text
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${trailing}`;
+  });
 }
 
 function field(label, value, { pre = true } = {}) {
@@ -45,7 +55,7 @@ export function renderJobCard(job, { highlight = null } = {}) {
   // shown as plain escaped text so the crew member still sees what the
   // sheet says, without the browser ever treating it as a navigable href.
   const folderLink = job.folder
-    ? (/^https?:\/\//i.test(job.folder)
+    ? (isHttpUrl(job.folder)
         ? `<a href="${escapeHtml(job.folder)}" target="_blank" rel="noopener noreferrer">↗ Footage folder</a>`
         : `<span class="folder-invalid">Footage folder: ${escapeHtml(job.folder)}</span>`)
     : '';
@@ -73,7 +83,11 @@ export function renderDays(days, today, { highlight = null, emptyMessage = 'Noth
 
   return days.map(day => {
     const status = day.date ? dayStatus(day.date, today) : 'future';
-    const short = day.date ? formatDayShort(day.date) : 'TBC';
+    // If the date couldn't be parsed, show the sheet's own raw label rather
+    // than discarding it for the literal string "TBC" — someone editing the
+    // sheet daily still typed *something* meaningful into DATE TO FILM. Kept
+    // unescaped here: `short` is escaped once, below, like every other case.
+    const short = day.date ? formatDayShort(day.date) : day.label;
     return `<section class="day is-${status}">
       <div class="day-head">
         <h2>${escapeHtml(short)}</h2>

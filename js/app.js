@@ -126,7 +126,14 @@ function render() {
       for (const button of view.querySelectorAll('[data-name]')) {
         button.onclick = () => {
           state.name = button.dataset.name;
-          localStorage.setItem(NAME_KEY, state.name);
+          // Same operation js/store.js already wraps for a quota-exceeded
+          // write. Under storage pressure (private browsing, a full device)
+          // an unguarded throw here would happen inside the click handler,
+          // so render() never runs and the button looks simply dead. Degrade
+          // to "name not remembered next visit" instead — the in-memory
+          // state.name assignment above stays outside the try so the
+          // current session still works either way.
+          try { localStorage.setItem(NAME_KEY, state.name); } catch { /* quota — not fatal */ }
           state.query = '';
           render();
         };

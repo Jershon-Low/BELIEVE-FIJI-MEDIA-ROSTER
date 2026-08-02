@@ -87,6 +87,34 @@ test('marks an old cache as stale', async () => {
   assert.equal(result.isStale, true);
 });
 
+test('a hung fetch still resolves to the cache layer, not an empty screen', async () => {
+  // The real failure mode this covers is `fetchImpl` never settling at all
+  // (imagine `fetchImpl: () => new Promise(() => {})`, i.e. a request stuck
+  // behind a captive portal). The production fix wires `AbortSignal.timeout(8000)`
+  // into the fetch call so that hang turns into a rejection after 8 real
+  // seconds — but a unit test should not actually wait 8 seconds to prove
+  // that. Instead this stub reproduces the *shape* of what AbortSignal.timeout
+  // produces (a rejection whose error is named "AbortError") and additionally
+  // asserts loadData actually wired a timeout signal into the call, so the
+  // test still fails if the fix is reverted rather than merely re-testing
+  // the pre-existing "any rejection falls back" behaviour.
+  let capturedInit;
+  const hangsThenAborts = (url, init) => {
+    capturedInit = init;
+    const error = new Error('The operation was aborted.');
+    error.name = 'AbortError';
+    return Promise.reject(error);
+  };
+  const storage = makeStorage({
+    [CACHE_KEY]: JSON.stringify({ csv: CSV, at: '2026-08-05T01:00:00Z' }),
+  });
+  const result = await loadData({ fetchImpl: hangsThenAborts, storage, snapshot, now: NOW });
+  assert.equal(result.source, 'cache');
+  assert.equal(result.jobs.length, 32);
+  assert.ok(capturedInit?.signal instanceof AbortSignal,
+    'fetchImpl must be called with an AbortSignal so a real hang cannot block sync() forever');
+});
+
 test('degrades to "none" instead of throwing when the snapshot layer itself blows up', async () => {
   // parseCSV/toJobs are defensive against any malformed *string* (they coerce
   // missing cells with `?? ''` and never index past what a regex/split can

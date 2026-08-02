@@ -52,7 +52,15 @@ export async function loadData({
 
   // Layer 1 — live.
   try {
-    const response = await fetchImpl(`${CSV_URL}&_=${now.getTime()}`);
+    // The ladder below only engages when `fetchImpl` *rejects* — it does
+    // nothing if the request just hangs. On Fijian mobile data, or behind a
+    // hotel/venue captive portal, a hang is more likely than a clean
+    // rejection, and `sync()` in app.js awaits this before the first
+    // render(), so an unbounded hang would leave the screen empty even for
+    // someone with a perfectly good cached copy. AbortSignal.timeout turns
+    // a hang into the same kind of rejection every other failure here
+    // already handles.
+    const response = await fetchImpl(`${CSV_URL}&_=${now.getTime()}`, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const csv = await response.text();
     if (!looksLikeRoster(csv)) throw new Error('Response was not roster CSV');

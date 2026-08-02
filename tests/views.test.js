@@ -5,8 +5,9 @@ import { parseCSV } from '../js/parse.js';
 import { toJobs } from '../js/normalise.js';
 import {
   escapeHtml, linkify, renderJobCard, renderPicker, renderMine,
-  filterOptions, applyFilters, renderFilters,
+  filterOptions, applyFilters, renderFilters, renderDays,
 } from '../js/views.js';
+import { extractUrls } from '../js/normalise.js';
 
 const CSV = readFileSync(new URL('./fixtures/content-schedule.csv', import.meta.url), 'utf8');
 const JOBS = toJobs(parseCSV(CSV));
@@ -21,6 +22,28 @@ test('linkify escapes first, then links', () => {
   const html = linkify('see https://example.com/a <b>x</b>');
   assert.ok(html.includes('<a href="https://example.com/a"'));
   assert.ok(html.includes('&lt;b&gt;'), 'raw HTML from the sheet must stay escaped');
+});
+
+test('linkify and extractUrls agree on the real SETLOG brief (regression pin)', () => {
+  // Before this fix, extractUrls (which feeds the Reference chip) and
+  // linkify (which renders the inline link inside the Brief text) used two
+  // different regexes and disagreed on where the URL ends: the "igsh=…=="
+  // share link runs straight into "HOURLY UPDATE ON THE PLANE" with no
+  // space, and only extractUrls stopped at the "==" padding. Both must now
+  // stop at the same place, because they share URL_RE.
+  const setlog = byTitle('SETLOG Instagram reel about travelling to FIJI');
+  const [expected] = extractUrls(setlog.brief);
+  assert.ok(expected, 'fixture must still contain a SETLOG reference URL');
+  assert.ok(expected.endsWith('MzRlODBiNWFlZA=='), `guard: unexpected extractUrls result: ${expected}`);
+
+  const html = linkify(setlog.brief);
+  assert.ok(html.includes(`href="${escapeHtml(expected)}"`),
+    `linkify must produce the identical URL extractUrls produced, got: ${html}`);
+  // "HOURLY..." legitimately still appears in the html as plain prose after
+  // the link — what must never happen is it ending up *inside* the href.
+  const hrefMatch = html.match(/href="([^"]*)"/);
+  assert.ok(hrefMatch, 'linkify must have produced a link at all');
+  assert.ok(!hrefMatch[1].includes('HOURLY'), `the glued-on prose must not end up inside the href, got href: ${hrefMatch[1]}`);
 });
 
 test('a job card carries the essentials', () => {
@@ -152,7 +175,28 @@ test('applyFilters matches any of a multi-value cell', () => {
 
 test('applyFilters combines criteria', () => {
   const filtered = applyFilters(JOBS, { location: 'NADI', page: 'College' });
+  // [].every() is vacuously true, so an over-strict AND that filtered
+  // everything out would still pass the assertion below alone — pin the
+  // actual non-zero count too.
+  assert.equal(filtered.length, 2);
   assert.ok(filtered.every(j => j.locations.includes('NADI') && j.page === 'College'));
+});
+
+test('renderDays shows the sheet\'s own date label instead of "TBC" when the date cannot be parsed', () => {
+  // groupByDay produces { date: null, label: <raw sheet text> } whenever
+  // parseSheetDate can't read the DATE TO FILM cell (e.g. someone typed
+  // "Monday 3rd August", which the regex doesn't match). The day used to
+  // render as the literal string "TBC", discarding what the sheet actually
+  // said.
+  const job = {
+    id: 'job-unparseable-date', title: 'Mystery shoot', dateLabel: 'Monday 3rd August',
+    date: null, locations: [], page: '', platforms: [], brief: '', briefUrls: [],
+    shotList: '', folder: '', people: [], stars: [], extras: {},
+  };
+  const days = [{ date: null, label: 'Monday 3rd August', jobs: [job] }];
+  const html = renderDays(days, '2026-08-05');
+  assert.ok(html.includes('Monday 3rd August'), `expected the sheet's raw label to appear, got: ${html}`);
+  assert.ok(!html.includes('TBC'), 'must not fall back to the literal string TBC when a real label exists');
 });
 
 test('renderFilters marks the active option as selected', () => {

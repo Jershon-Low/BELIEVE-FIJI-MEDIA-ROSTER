@@ -31,7 +31,11 @@ export function splitList(cell) {
 }
 
 /**
- * Pull http(s) URLs out of free text, stripping trailing punctuation.
+ * Shared definition of "a URL" for every module that needs to recognise one
+ * in sheet-authored text — `extractUrls` below, `linkify` in views.js, and
+ * the footage-folder http(s) scheme gate also in views.js. One definition
+ * means a fix like the "==" truncation below only ever needs to be made
+ * once instead of drifting between three near-identical patterns.
  *
  * The body matches any non-whitespace, non-"=" character, or a lone "="
  * not followed by another "=" (an ordinary key=value separator). A run of
@@ -41,10 +45,31 @@ export function splitList(cell) {
  * (e.g. an Instagram "igsh=...==" tail glued straight into "HOURLY UPDATE
  * ...") — real URLs never legitimately continue past that padding, so this
  * stops the match there instead of swallowing the following words.
+ *
+ * Case-insensitive so a "HTTPS://" pasted from a phone keyboard is still
+ * recognised the same way everywhere.
  */
+export const URL_RE = /https?:\/\/(?:[^\s=]|=(?!=))*(?:==?)?/gi;
+
+/**
+ * True for any http(s) URL (case-insensitive). This is the one gate that
+ * decides whether sheet content becomes a clickable href — anything else,
+ * notably a `javascript:` URI typed into the sheet by mistake or
+ * maliciously, must never pass it.
+ */
+export function isHttpUrl(value) {
+  return /^https?:\/\//i.test(String(value ?? '').trim());
+}
+
+/** Trailing punctuation a URL picked up from sitting inside a sentence. */
+export function stripTrailingPunctuation(url) {
+  return url.replace(/[),.]+$/, '');
+}
+
+/** Pull http(s) URLs out of free text, stripping trailing punctuation. */
 export function extractUrls(text) {
-  const found = String(text ?? '').match(/https?:\/\/(?:[^\s=]|=(?!=))*(?:==?)?/g) ?? [];
-  return found.map(url => url.replace(/[),.]+$/, ''));
+  const found = String(text ?? '').match(URL_RE) ?? [];
+  return found.map(stripTrailingPunctuation);
 }
 
 /** Convert parsed CSV into Job objects. */

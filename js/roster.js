@@ -51,7 +51,11 @@ export function buildRoster(jobs) {
 
       // A single typo, but only for names long enough that one edit is
       // unlikely to be a genuinely different name (Kim vs Tim, Max vs Mac).
-      if (Math.min(ka.length, kb.length) >= 5 && levenshtein(ka, kb) === 1) {
+      // Deliberately Math.max, not Math.min: a distance-1 edit forces the
+      // two lengths to differ by at most 1, so the two functions diverge
+      // only right at this boundary — e.g. Luca (4) vs Lucas (5). Math.min
+      // would gate on the shorter name and silently miss that pair.
+      if (Math.max(ka.length, kb.length) >= 5 && levenshtein(ka, kb) === 1) {
         duplicates.push({ a, b });
       }
     }
