@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Believe Fiji 2026 · Media Roster</title>
+<meta name="description" content="Daily media roster for the Believe Fiji 2026 trip: what you are filming, when, where, and with whom.">
+<meta name="theme-color" content="#15171a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --graphite:#15171a; --graphite-2:#0f1113;
+    --panel:#1d2124; --panel-2:#242a2d;
+    --border:#2d3336; --border-soft:#252a2d;
+    --ink:#ece9e1; --ink-dim:#9a9990; --ink-faint:#68675f;
+    --amber:#e8a23d; --amber-ink:#3a2a10; --amber-dim:rgba(232,162,61,.14);
+    --teal:#49b7a8; --teal-ink:#0c2b27; --teal-dim:rgba(73,183,168,.14);
+    --danger:#d9635a; --danger-dim:rgba(217,99,90,.14);
+    --radius:10px;
+    --font-display:'Oswald',sans-serif;
+    --font-body:'IBM Plex Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --maxw:840px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 50% -10%, #1a1d20 0%, var(--graphite) 55%), var(--graphite);
+    color:var(--ink); font-family:var(--font-body); line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  a{color:var(--teal); overflow-wrap:anywhere;}
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible{
+    outline:2px solid var(--amber); outline-offset:2px;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 16px;}
+
+  /* ---------- sync bar ---------- */
+  #sync-bar{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.04em;
+    padding:7px 16px; border-bottom:1px solid var(--border-soft);
+    color:var(--ink-faint); display:flex; gap:10px; align-items:center;
+  }
+  #sync-bar .dot{width:7px; height:7px; border-radius:50%; background:var(--teal); flex-shrink:0;}
+  #sync-bar.stale{background:var(--amber-dim); color:var(--amber); border-bottom-color:var(--amber);}
+  #sync-bar.stale .dot{background:var(--amber);}
+  #sync-bar.offline{background:var(--danger-dim); color:var(--danger); border-bottom-color:var(--danger);}
+  #sync-bar.offline .dot{background:var(--danger);}
+  #sync-bar .grow{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #sync-bar button{
+    background:none; border:1px solid currentColor; color:inherit; border-radius:5px;
+    font-family:var(--font-mono); font-size:11px; padding:3px 9px; cursor:pointer; flex-shrink:0;
+  }
+
+  /* ---------- name bar ---------- */
+  #name-bar{padding:18px 16px 12px; max-width:var(--maxw); margin:0 auto;}
+  #name-bar .who{font-family:var(--font-display); font-size:clamp(26px,7vw,38px); text-transform:uppercase; line-height:1.05;}
+  #name-bar .count{font-family:var(--font-mono); font-size:12px; color:var(--ink-dim); margin-top:4px;}
+  #name-bar button.change{
+    margin-top:10px; background:none; border:1px solid var(--border); color:var(--ink-dim);
+    border-radius:6px; padding:6px 12px; font-family:var(--font-mono); font-size:12px; cursor:pointer;
+  }
+
+  /* ---------- tabs ---------- */
+  #tab-bar{
+    position:sticky; top:0; z-index:10; display:flex; gap:2px;
+    background:rgba(15,17,19,.94); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border-soft); padding:0 16px;
+    max-width:var(--maxw); margin:0 auto;
+  }
+  #tab-bar button{
+    flex:1; background:none; border:none; border-bottom:2px solid transparent;
+    color:var(--ink-faint); font-family:var(--font-mono); font-size:12px;
+    letter-spacing:.08em; text-transform:uppercase; padding:13px 4px; cursor:pointer;
+  }
+  #tab-bar button[aria-selected="true"]{color:var(--amber); border-bottom-color:var(--amber);}
+
+  /* ---------- day + card ---------- */
+  #view{max-width:var(--maxw); margin:0 auto; padding:8px 16px 64px;}
+  .day{margin:22px 0 0;}
+  .day-head{
+    display:flex; align-items:baseline; gap:10px; padding:8px 0;
+    border-bottom:1px solid var(--border-soft); margin-bottom:12px;
+  }
+  .day-head h2{
+    font-family:var(--font-display); font-size:16px; text-transform:uppercase;
+    letter-spacing:.04em; margin:0; color:var(--ink);
+  }
+  .day-head .tag{font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);}
+  .day.is-today .day-head h2{color:var(--amber);}
+  .day.is-past{opacity:.5;}
+
+  .card{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius); padding:15px 16px; margin-bottom:11px;
+  }
+  .day.is-today .card{border-color:#3a4145;}
+  .card h3{font-family:var(--font-display); font-size:17px; font-weight:500; margin:0 0 9px; color:var(--ink);}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+  .chip{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.05em;
+    padding:3px 8px; border-radius:4px; background:var(--panel-2);
+    color:var(--ink-dim); border:1px solid var(--border);
+  }
+  .chip.loc{color:var(--amber); border-color:rgba(232,162,61,.3); background:var(--amber-dim);}
+  .chip.plat{color:var(--teal); border-color:rgba(73,183,168,.3); background:var(--teal-dim);}
+  .field{margin-top:11px; padding-top:11px; border-top:1px dashed var(--border-soft);}
+  .field .k{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-faint); margin-bottom:5px;
+  }
+  .field .v{white-space:pre-wrap; color:var(--ink-dim); font-size:14.5px;}
+  .links{display:flex; flex-wrap:wrap; gap:7px; margin-top:9px;}
+  .links a{
+    font-family:var(--font-mono); font-size:11.5px; text-decoration:none;
+    border:1px solid var(--border); border-radius:6px; padding:6px 11px;
+    background:var(--panel-2); display:inline-block;
+  }
+  .crew{font-family:var(--font-mono); font-size:12px; color:var(--ink-dim);}
+  .crew b{color:var(--amber); font-weight:500;}
+
+  /* ---------- picker, filters, states ---------- */
+  .picker{padding:8px 0 40px;}
+  .picker input{
+    width:100%; padding:12px 14px; border-radius:8px; font-size:16px;
+    background:var(--panel); border:1px solid var(--border);
+    color:var(--ink); font-family:var(--font-body); margin-bottom:12px;
+  }
+  .picker .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px;}
+  .picker .grid button{
+    background:var(--panel); border:1px solid var(--border); color:var(--ink);
+    border-radius:8px; padding:13px 10px; font-family:var(--font-body);
+    font-size:15px; cursor:pointer; text-align:left;
+  }
+  .picker .grid button:hover{border-color:var(--amber); color:var(--amber);}
+  .filters{display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px;}
+  .filters select{
+    background:var(--panel); border:1px solid var(--border); color:var(--ink);
+    border-radius:6px; padding:8px 10px; font-family:var(--font-mono); font-size:12px;
+  }
+  .empty{
+    text-align:center; padding:40px 20px; color:var(--ink-faint);
+    font-family:var(--font-mono); font-size:13px; line-height:1.8;
+  }
+  .empty strong{display:block; color:var(--ink-dim); font-size:15px; margin-bottom:6px;}
+  .stepper{display:flex; align-items:center; gap:10px; margin:4px 0 12px;}
+  .stepper button{
+    background:var(--panel); border:1px solid var(--border); color:var(--ink);
+    border-radius:6px; width:38px; height:34px; font-size:16px; cursor:pointer;
+  }
+  .stepper .label{
+    flex:1; text-align:center; font-family:var(--font-mono); font-size:12.5px; color:var(--ink-dim);
+  }
+  #footer-note{
+    max-width:var(--maxw); margin:0 auto; padding:0 16px 40px;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint); line-height:1.7;
+  }
+  #footer-note .warn{color:var(--amber);}
+</style>
+</head>
+<body>
+  <div id="sync-bar"><span class="dot"></span><span class="grow">Loading roster…</span></div>
+  <div id="name-bar"></div>
+  <nav id="tab-bar" role="tablist">
+    <button role="tab" data-tab="mine" aria-selected="true">My jobs</button>
+    <button role="tab" data-tab="today" aria-selected="false">Today</button>
+    <button role="tab" data-tab="all" aria-selected="false">All</button>
+  </nav>
+  <main id="view"></main>
+  <footer id="footer-note"></footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
